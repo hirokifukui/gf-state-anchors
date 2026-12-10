@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (c) 2026 Hiroki Fukui. */
-/* Host driver for the hwOS deco engine (src/p2_deco.c, hwos_code 794b0dc), compiled unchanged with -DUNIX.
+/* Host driver for the hwOS deco engine (src/p2_deco.c, hwos_code 794b0dc), compiled with -DUNIX after
+   p2_deco_host.diff, which makes three fixed-size memcpy calls per-array for the host (see drivers/README.md).
    The engine file is included so that its static state (GF_depth_norm) can be read.
    stdin : depth_m bt_min gfl gfh descent_m_per_min
    stdout: depth bt gfl gfh anchor_m | A d0 d1 t; S d d t; ...   (depths in hwOS metres, times in minutes)

@@ -3,7 +3,8 @@ Third-party material
 1. hwOS firmware (heinrichs weikamp gmbh), src/p2_deco.c, GNU General Public
    License v3 or later. Not included; drivers/build_all.sh clones it at the pinned
    commit of the GitHub mirror of the official repository. The diff in
-   drivers/hwos/ modifies it and contains excerpts of it; the harnesses are compiled
+   drivers/hwos/ modifies three lines of it and, because it also converts the line
+   endings, contains the whole file; the harnesses are compiled
    together with it. drivers/hwos/ is distributed under the GNU General Public
    License v3 or later (drivers/hwos/LICENSE).
 

@@ -47,7 +47,7 @@ validation.
 ## Related work
 
 Fukui, H. (2026). *Do dive planners keep their own gradient factors? An audit of four open-source decompression codes with
-Lean-proved endpoint theorems.* arXiv:2612.05016; code and data https://doi.org/10.5281/zenodo.24740273. The OSTC4
+Lean-proved endpoint theorems.* [arXiv:2612.05016](https://arxiv.org/abs/2612.05016); code and data https://doi.org/10.5281/zenodo.24740273. The OSTC4
 coefficient correction used here is attributed to that work.
 
 ## Citation

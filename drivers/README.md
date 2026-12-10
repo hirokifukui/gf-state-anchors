@@ -72,7 +72,9 @@ Build products go to `drivers/build/<code>/`, which the analysis scripts read (o
 | DecoTengu | PyPI `decotengu==0.14.1` (sdist unpacked to `build/decotengu/decotengu-0.14.1`) | 0.14.1 |
 
 ## Notes on the harnesses
-- hwOS: `p2_deco_host.diff` makes the PIC deco code compile on a host (types, memory banks, output hooks).
+- hwOS: `p2_deco_host.diff` changes three `memcpy` calls in `src/p2_deco.c` that copy a fixed 256 bytes, relying on the
+  PIC memory layout, into one copy per array, so that the engine runs on a host; it also converts the file to LF line
+  endings, which is why the diff lists every line. Nothing else in the engine is changed.
 - OSTC4: built with the coefficient-table correction D3 (`ostc4/ostc4_D3_coefficients.patch`).
 - Subsurface: the core is compiled unmodified (see `subsurface/NOTES.md`). `build_all.sh` makes three drivers:
   `ss_drv` (input `D BT GFlo GFhi descent_rate`, detailed stop table), `ss_ml` (input `gl gh n d1 t1 ...`, descent 18 m/min,
