@@ -1,0 +1,11 @@
+NEDU 170/30. NEDU shallow schedule total stop time 174 min, first stop 40 fsw.
+A=70 fsw lo=1.00 hi=0.4434: total stop time 174.0, first significant stop 50 fsw, stops [(50, 3.5), (40, 8.9), (30, 16.7), (20, 39.1), (10, 105.8)]
+A=70 fsw lo=0.85 hi=0.4583: total stop time 174.0, first significant stop 50 fsw, stops [(60, 0.2), (50, 5.1), (40, 9.2), (30, 17.9), (20, 39.1), (10, 102.4)]
+A=70 fsw lo=0.70 hi=0.4787: total stop time 174.0, first significant stop 60 fsw, stops [(60, 2.3), (50, 5.8), (40, 9.1), (30, 19.3), (20, 38.9), (10, 98.6)]
+A=100 fsw lo=1.00 hi=0.4599: total stop time 174.0, first significant stop 50 fsw, stops [(60, 0.4), (50, 5.2), (40, 9.2), (30, 18.1), (20, 39.1), (10, 102.1)]
+A=100 fsw lo=0.85 hi=0.4734: total stop time 174.0, first significant stop 60 fsw, stops [(60, 1.8), (50, 5.6), (40, 9.1), (30, 19.0), (20, 39.0), (10, 99.5)]
+A=100 fsw lo=0.70 hi=0.4885: total stop time 174.0, first significant stop 60 fsw, stops [(60, 3.3), (50, 6.1), (40, 9.4), (30, 19.5), (20, 38.8), (10, 96.9)]
+A=170 fsw lo=1.00 hi=0.4797: total stop time 174.0, first significant stop 60 fsw, stops [(60, 2.4), (50, 5.8), (40, 9.1), (30, 19.3), (20, 38.9), (10, 98.4)]
+A=170 fsw lo=0.85 hi=0.4884: total stop time 174.0, first significant stop 60 fsw, stops [(60, 3.3), (50, 6.1), (40, 9.4), (30, 19.5), (20, 38.8), (10, 96.9)]
+A=170 fsw lo=0.70 hi=0.4975: total stop time 174.0, first significant stop 60 fsw, stops [(70, 0.0), (60, 4.2), (50, 6.3), (40, 9.7), (30, 19.7), (20, 38.6), (10, 95.3)]
+single 0.5: total stop time 179.9 first 70 stops [(70, 1.6), (60, 4.3), (50, 6.9), (40, 10.5), (30, 20.6), (20, 39.4), (10, 96.7)]

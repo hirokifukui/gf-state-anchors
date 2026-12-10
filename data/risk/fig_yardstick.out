@@ -1,0 +1,12 @@
+LE1 Bottom time +1 min, no reversal 7971 median +0.095 p5 +0.010 p95 +0.258
+LE1 Bottom time +1 min, reversal 32 median +0.129 p5 +0.088 p95 +0.199
+LE1 Reversed vs fixed-anchor schedule 32 median +0.068 p5 -0.021 p95 +0.128
+LE1 GF$_\mathrm{low}$ $-5$ points (all pairs) 3033 median -0.004 p5 -0.111 p95 +0.054
+LE1 Single GF 70 vs 30/70 239 median +0.138 p5 -0.117 p95 +0.890
+LE1 GF$_\mathrm{high}$ 70$\to$100 (30/100 vs 30/70) 239 median +0.446 p5 +0.220 p95 +4.661
+PLBX3 Bottom time +1 min, no reversal 7971 median +0.091 p5 +0.029 p95 +0.221
+PLBX3 Bottom time +1 min, reversal 32 median +0.019 p5 -0.012 p95 +0.074
+PLBX3 Reversed vs fixed-anchor schedule 32 median -0.061 p5 -0.119 p95 +0.022
+PLBX3 GF$_\mathrm{low}$ $-5$ points (all pairs) 3033 median +0.008 p5 -0.039 p95 +0.090
+PLBX3 Single GF 70 vs 30/70 239 median -0.156 p5 -0.432 p95 +0.065
+PLBX3 GF$_\mathrm{high}$ 70$\to$100 (30/100 vs 30/70) 239 median +0.131 p5 -0.244 p95 +1.623

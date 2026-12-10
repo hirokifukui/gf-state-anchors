@@ -1,0 +1,11 @@
+bt reversed PLBX3 n=32 riskier 25 ties 1 lower 6
+bt reversed LE1   n=32 riskier 32 ties 0 lower 0
+bt all      PLBX3 n=8003 riskier 7935 ties 1 lower 67
+bt all      LE1   n=8003 riskier 7739 ties 1 lower 263
+gl reversed PLBX3 n=464 riskier 86 ties 0 lower 378
+gl reversed LE1   n=464 riskier 340 ties 1 lower 123
+gl all      PLBX3 n=3033 riskier 1752 ties 473 lower 808
+gl all      LE1   n=3033 riskier 921 ties 471 lower 1641
+30/100 vs 30/70 (n=239): stop time change median -49.0% range -100.0..-41.4%
+  PLBX3: dP median +0.131 range -0.411..+2.212
+  LE1: dP median +0.446 range +0.066..+5.348

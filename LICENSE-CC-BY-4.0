@@ -1,0 +1,18 @@
+Licence notice (the full legal code is at the URL below).
+
+The author's original text, figures and analysis outputs in this archive, to the extent of
+the author's rights (README.md, data/README.md, drivers/README.md, paper/, every output file in data/,
+including the driver outputs, — the *.out, *.json, *.jsonl, *.txt, *.log and *.png files —
+lean/audit_output.txt, and the grid inputs drivers/gridA_bt_in.txt and drivers/gridA_gl_in.txt), are
+
+Copyright (c) 2026 Hiroki Fukui
+
+licensed under the Creative Commons Attribution 4.0 International License
+(CC BY 4.0). Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Values transcribed from published sources (the probabilistic model parameters of
+Murphy et al. 2018 and the screening tests of Fraedrich 2018, cited in the paper) are
+reported by those sources and are not relicensed here; the sources keep their own terms.
+
+Not covered by this licence: the code in drivers/hwos/, drivers/ostc4/ and
+drivers/subsurface/, which is under the GNU General Public License (see NOTICE).

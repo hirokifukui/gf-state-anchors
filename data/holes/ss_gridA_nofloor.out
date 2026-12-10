@@ -1,0 +1,2 @@
+nofloor bottom time +1: pairs 8400 reversals 0 max 0 []
+nofloor GF_low -5: pairs 3240 reversals 3 max 0.67 [(0.67, 35, 90, 45, 10), (0.67, 25, 80, 39, 10), (0.67, 20, 90, 45, 10)]

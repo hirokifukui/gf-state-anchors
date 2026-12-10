@@ -1,0 +1,6 @@
+hwOS: n=64 impl-model total stop min: mean +1.36 median +1.22 min -1.27 max +3.67
+   ref>=60 min (n=26): relative diff median +1.3% range +0.3..+4.1%
+OSTC4: n=66 impl-model total stop min: mean +2.66 median +1.68 min -5.13 max +18.03
+   ref>=60 min (n=26): relative diff median +4.1% range +2.8..+5.7%
+Subsurface: n=62 impl-model total stop min: mean +5.65 median +2.63 min -0.53 max +39.33
+   ref>=60 min (n=26): relative diff median +6.7% range +3.0..+12.7%

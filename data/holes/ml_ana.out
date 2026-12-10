@@ -1,0 +1,30 @@
+== ml_suite_hw_prof.json
+deeper1                  pairs  220 viol    0 max   0.00  
+deeper2                  pairs  220 viol    0 max   0.00  
+longer2_1_offgas         pairs  220 viol    1 max   1.00  (30, 70, [[27, 20], [12, 15]], [[27, 20], [12, 16]], 3.0, 2.0)
+longer2_2_offgas         pairs  220 viol    1 max   1.00  (30, 70, [[27, 20], [12, 15]], [[27, 20], [12, 17]], 3.0, 2.0)
+longer2_5_offgas         pairs  220 viol    4 max   1.00  (30, 70, [[27, 20], [12, 15]], [[27, 20], [12, 20]], 3.0, 2.0)
+rep_first_longer         pairs  660 viol    6 max   1.00  (30, 70, [[30, 15], [0, 120], [21, 40]], [[30, 18], [0, 120], [21, 40]], 16.0, 15.0)
+rep_si                   pairs  660 viol    0 max   0.00  
+rev_deeper               pairs  220 viol    0 max   0.00  
+rev_longer1_loading      pairs  220 viol    0 max   0.00  
+== ml_suite_o4_prof.json
+deeper1                  pairs  220 viol    0 max   0.00  
+deeper2                  pairs  220 viol    0 max   0.00  
+longer2_1_offgas         pairs  220 viol    4 max   0.17  (30, 70, [[40, 12], [12, 15]], [[40, 12], [12, 16]], 3.0, 2.833)
+longer2_2_offgas         pairs  220 viol    7 max   0.33  (30, 70, [[40, 12], [12, 15]], [[40, 12], [12, 17]], 3.0, 2.667)
+longer2_5_offgas         pairs  220 viol    5 max   0.67  (30, 70, [[45, 10], [12, 15]], [[45, 10], [12, 20]], 2.833, 2.167)
+rep_first_longer         pairs  660 viol    0 max   0.00  
+rep_si                   pairs  660 viol    0 max   0.00  
+rev_deeper               pairs  220 viol    0 max   0.00  
+rev_longer1_loading      pairs  220 viol    0 max   0.00  
+== ml_suite_ss_ml.json
+deeper1                  pairs  220 viol    0 max   0.00  
+deeper2                  pairs  220 viol    0 max   0.00  
+longer2_1_offgas         pairs  220 viol    1 max   1.00  (20, 80, [[30, 25], [12, 15]], [[30, 25], [12, 16]], 6.966667, 5.966667)
+longer2_2_offgas         pairs  220 viol    3 max   1.00  (30, 70, [[45, 10], [12, 15]], [[45, 10], [12, 17]], 2.966667, 1.966667)
+longer2_5_offgas         pairs  220 viol    6 max   1.00  (30, 70, [[40, 12], [12, 15]], [[40, 12], [12, 20]], 2.966667, 1.966667)
+rep_first_longer         pairs  660 viol    0 max   0.00  
+rep_si                   pairs  660 viol    0 max   0.00  
+rev_deeper               pairs  220 viol    0 max   0.00  
+rev_longer1_loading      pairs  220 viol    0 max   0.00  

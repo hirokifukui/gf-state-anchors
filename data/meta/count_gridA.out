@@ -1,0 +1,9 @@
+OSTC4      bottom time +1  reversals   60 /  8400 pairs, largest 7.667 min
+OSTC4      depth +3        reversals    0 /  7938 pairs, largest 0.000 min
+OSTC4      GF_low -5       reversals  717 /  3240 pairs, largest 7.500 min
+Subsurface bottom time +1  reversals    0 /  8400 pairs, largest 0.000 min
+Subsurface depth +3        reversals    0 /  7938 pairs, largest 0.000 min
+Subsurface GF_low -5       reversals    2 /  3240 pairs, largest 0.667 min
+DecoTengu  bottom time +1  reversals   21 /  8400 pairs, largest 5.000 min
+DecoTengu  depth +3        reversals    0 /  7938 pairs, largest 0.000 min
+DecoTengu  GF_low -5       reversals  182 /  3240 pairs, largest 5.000 min

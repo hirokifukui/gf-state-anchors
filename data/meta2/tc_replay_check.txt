@@ -1,0 +1,1 @@
+Replay check: every 25th hwOS case (19) and every 60th OSTC4 case (29) re-run with build_all.sh binaries at 20 m/min; all 48 output lines identical to the stored files.

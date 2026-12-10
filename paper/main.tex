@@ -1,0 +1,303 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,graphicx,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Longer Dives, Shorter Decompression: State-Dependent Anchors in Gradient-Factor Planning},pdfauthor={Hiroki Fukui}}
+\newcommand{\ZenodoDOI}{10.5281/zenodo.25033676}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+
+\title{Longer Dives, Shorter Decompression:\\ State-Dependent Anchors in Gradient-Factor Planning}
+\author{Hiroki Fukui\\ \small Research Institute of Criminal Psychiatry / Sex Offender Medical Center, Tokyo, Japan\\ \small Department of Neuropsychiatry, Kyoto University, Kyoto, Japan\\ \small\texttt{fukui@somec.org}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\textbf{Background.} Gradient factors (GF) tune the Bühlmann ZHL-16C model with two numbers. GF$_\text{low}$ applies at an anchor that dive computers take from the first required stop, hence from the diver's own tissue state.
+\textbf{Methods.} We model the finite-rate staged planner of dive computers, prove its properties in Lean~4, run five open-source implementations on grids of air dives, and score a reference planner's schedules with two probabilistic DCS models fitted to U.S.\ Navy trials.
+\textbf{Results.} A heavier dive moves the anchor deeper and loosens every shallower ceiling. In hwOS, OSTC4 and DecoTengu one more bottom minute shortened decompression in 21--60 of 7{,}882--8{,}400 pairs (up to 7.7~min), and lowering GF$_\text{low}$ by five points shortened it in 6--22\% of pairs; Subsurface showed almost none. A planner whose ceilings do not loosen for a heavier start is monotone under every admissible tissue dynamics; a rule letting a heavier start leave a stop where a lighter start is held cannot be shown monotone from the axioms. A GF schedule independent of the tissue state (a constant anchor or a single GF) gives monotone schedules and an ordered setting, given hold safety, proved at sea level for nitrox. In the better-fitting model (LE1), the reversed schedule carried more risk than its fixed-anchor counterpart in 27 of 32 pairs (median 0.07 percentage points); the other model disagreed. In the tested grid, five-point GF$_\text{low}$ steps changed modelled risk by medians below 0.01 points; raising GF$_\text{high}$ from 70 to 100, by 0.45.
+\textbf{Conclusions.} The reversals come from the state-dependent anchor, not from gradient factors as such. They break two ordering properties that users and testers assume: a heavier dive or a stricter setting should not shorten the schedule. Fixing the anchor in advance or using one GF restores both and makes schedules testable by their order; clinical consequences of particular settings remain model-dependent.
+\end{abstract}
+
+\section{Introduction}
+
+Divers, the author among them, set their dive computers with two tacit expectations: a more conservative gradient factor should give longer decompression, and so should a longer stay at depth. Both expectations underlie how decompression settings are chosen, and both are ordering properties that a planner can be tested against. Neither is guaranteed by the gradient-factor (GF) method as implemented. Sayer and co-workers found that conservatism settings did not always produce more conservative schedules across computers~\cite{Sayer2016}, and De Ridder and co-workers found that the common setting 30/70 is not safer than less conservative-looking settings for military air diving~\cite{DeRidder2023}. Developers have reported individual cases: the Dive Kit planner documented in 2026 that one more bottom minute could shorten a plan, and that lowering GF$_\text{low}$ by one point could shorten a multilevel plan by about 20~min, and changed its anchor rule in response~\cite{DiveKit2026}; Helling had discussed the competing definitions of the first-stop anchor~\cite{Helling2017}. We identify the structural condition that governs such reversals, prove the corresponding guarantees and their limits, and quantify the reversals across five implementations.
+
+The GF method, introduced by Baker to add deep stops to the Bühlmann ZHL-16 model~\cite{BakerDeep,Buhlmann2002}, interpolates the allowed supersaturation between GF$_\text{low}$ at an anchor depth and GF$_\text{high}$ at the surface. Dive computers take the anchor from the first required stop, so it is computed from the diver's tissue state. A heavier dive needs a deeper first stop; the deeper anchor raises the allowed GF at every shallower depth; the ceilings become looser exactly for the dive that is more loaded. Whether the extra loading or the loosened ceilings win depends on the numbers. The problem lies in the state-dependent anchor, not in the use of two gradient factors: a two-point GF with an anchor fixed in advance has no such dependence.
+
+Our contributions are:
+\begin{enumerate}
+\item A sufficient condition and a structural non-guarantee (Section~\ref{sec:structure}, Figure~\ref{fig:tree}). For a finite-rate staged planner whose ceilings are chosen at the start of the ascent from a key of the tissue state, monotonicity holds under every admissible dynamics when no heavier start receives looser ceilings. When a heavier start may leave a stop at which a lighter start is held, monotonicity does not follow from the axioms. Recomputing the anchor during the ascent instead makes a forecast with the anchor held fixed differ from the ascent executed.
+\item Evidence in five open-source implementations (Section~\ref{sec:evidence}), with grids and denominators.
+\item Risk of the reversals (Section~\ref{sec:risk}): in the better-fitting probabilistic model the reversed schedules carry a small median additional risk over a fixed-anchor counterfactual, the other model gives a reduction, and in the tested grid five-point reductions of GF$_\text{low}$ change modelled risk less, in median, than raising GF$_\text{high}$ from 70 to 100.
+\item Remedies with data-based examples (Section~\ref{sec:examples}): a constant anchor, a single GF, and a GF that becomes stricter with severity, compared on Fraedrich's validation profiles~\cite{Fraedrich2018}.
+\end{enumerate}
+All theorems are machine-checked in Lean~4 with Mathlib~\cite{Lean4,Mathlib}; Appendix~\ref{app:lean} lists the declarations. The implementation runs rest on an audit of the same open-source codes~\cite{FukuiAudit}, which also supplies the OSTC4 coefficient correction used here; that paper checks whether each code keeps its own gradient factors, and none of the monotonicity results below appears there. The grids, harnesses and outputs used here are in the archive described under Data and code availability.
+
+\section{Background}
+
+\paragraph{Model.} In ZHL-16C each compartment $i$ carries an inert-gas pressure $x_i$ that relaxes towards the inspired pressure $q(z)$ with rate $k_i$; a linear change of depth is integrated exactly by the Schreiner equation~\cite{Schreiner1971}. Compartment $i$ tolerates the pressure $a_i + P/b_i$ at ambient pressure $P$. With a gradient factor $g$ the tolerated pressure at depth $z$ is
+\begin{equation}\label{eq:tol}
+\operatorname{tol}_i(z,g) = P(z) + g\,\bigl(a_i + P(z)/b_i - P(z)\bigr), \qquad P(z) = P_0 + \rho z .
+\end{equation}
+States are compared compartment by compartment: $x\le y$ means $x_i\le y_i$ for every $i$.
+
+\paragraph{Anchors.} With two gradient factors, $g(z)$ equals GF$_\text{low}$ at and below an anchor depth $A$ and rises linearly to GF$_\text{high}$ at the surface. Implementations differ in how $A$ is set (Table~\ref{tab:anchors}). In every case $A$ depends on the tissue state.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{ll}
+\toprule
+Implementation (commit) & Anchor \\
+\midrule
+DecoTengu 0.14.1 & first stop computed at the start of the ascent, 3~m grid \\
+OSTC4 (28d8ed2) & deepest computed first stop, kept as the maximum during the dive \\
+hwOS (794b0dc) & computed stop depth, raised whenever a deeper stop is computed (ratchet) \\
+Subsurface (22804ae) & deepest ceiling, continuous, with tolerated-pressure interpolation \\
+dive-deco (7f70ce0) & GF$_\text{low}$ ceiling, continuous, frozen when first positive \\
+\bottomrule
+\end{tabular}
+\caption{Anchor rules in the open-source codes examined. Commits are those of the audit~\cite{FukuiAudit}.}\label{tab:anchors}
+\end{table}
+
+\paragraph{Validation.} Fraedrich screened commercial algorithms against three tests derived from U.S.\ Navy data~\cite{Fraedrich2018}: total decompression time (TDT, stop time plus travel from the bottom to the surface) at 120 and 150~fsw against a 3\% risk isopleth; no-stop time against a 0.2\% isopleth for central-nervous-system DCS; and the depth of the first significant stop (tentatively, at least 1~min) on the profile of the Navy deep-stop trial (170~fsw, 30~min), for which he took 40~fsw as the shallowest and 70~fsw as the deepest acceptable first stop, shallower being favoured. That trial found more DCS when the same total stop time was distributed deeper~\cite{NEDU2011}. For ZHL-16C Fraedrich reported insufficient TDT at GF 100 for bottom times of 28~min at 120~fsw and 21~min at 150~fsw, a first significant stop at 60~fsw with GF 70/70, a first stop shallower than 70~fsw with GF$_\text{high}$ 70 and GF$_\text{low}$ 55, and concluded that ZHL-16C can be adjusted to pass all tests with GF$_\text{high}\le 70$ and GF$_\text{low}\ge 55$. These are screening tests built from data, not validation of any setting outside the data.
+
+\paragraph{Probabilistic models.} Probabilistic models estimate the probability of DCS from a hazard integrated over the exposure, with parameters fitted by maximum likelihood to man-trial outcomes~\cite{Weathersby1984,Thalmann1997,GerthVann1997,Howle2017}. They give a risk scale that does not come from the model being tested, which is what Section~\ref{sec:risk} needs.
+
+\section{Structure}\label{sec:structure}
+
+\begin{figure}[t]
+\centering\small
+\begin{tikzpicture}[box/.style={draw,rounded corners,align=center,inner sep=3pt,font=\footnotesize}, >=Stealth]
+\node[box] (q) at (0,0) {Does the GF schedule become looser\\ as the tissue state becomes heavier?};
+\node[box] (no) at (-3.6,-1.75) {No: fixed in advance (constant\\ anchor, single GF), or stricter for\\ heavier dives by a reference\\ surfacing time fixed for the ascent\\[2pt] \emph{monotone}};
+\node[box] (yes) at (3.0,-1.5) {Yes: anchor from the first stop};
+\node[box] (upd) at (0.9,-3.15) {recomputed during\\ the ascent:\\ \emph{fixed-anchor forecast}\\ \emph{$\neq$ executed ascent}};
+\node[box] (frz) at (5.2,-3.15) {frozen at the\\ start of the ascent:\\ \emph{monotonicity not guaranteed;}\\ \emph{reversals observed}};
+\draw[->] (q) -- (no); \draw[->] (q) -- (yes); \draw[->] (yes) -- (upd); \draw[->] (yes) -- (frz);
+\end{tikzpicture}
+\caption{Where the reversals come from. A state-dependent anchor can produce reversals, which the implementations show; recomputing it during the ascent can also invalidate a forecast that holds it fixed.}\label{fig:tree}
+\end{figure}
+
+\subsection{The planner}
+
+Levels $j\in\mathbb N$ lie $h$ metres apart, level $0$ at the surface and level $j$ at depth $hj$. In one time step of length $\Delta t$ the planner either holds at its level, with tissue update $\Phi_j$, or ascends one level, with tissue update $\Psi_j$ (a linear ramp). Level $j$ carries a feasibility predicate $F(j,x)$: the state must lie below the ceiling of the next stop at or above that level, so a diver between two stops must already meet the ceiling of the shallower one. The planner ascends whenever the state after the ramp is feasible at the next level and holds otherwise. With $h=1/3$~m and $\Delta t=2$~s the ascent rate is 10~m/min, as in dive computers. The model assumes only:
+\begin{itemize}
+\item $\Phi_j$ and $\Psi_j$ are monotone in the state; $\Psi_j\le\Phi_j$; holding deeper loads at least as much ($\Phi_j\le\Phi_{j'}$ for $j\le j'$, and $\Phi_j\le\Psi_{j'}$ for $j<j'$)---tissues load more the deeper they are held;
+\item $F(j,\cdot)$ is closed downwards---a less loaded state meets any ceiling a more loaded one meets---and holding preserves feasibility.
+\end{itemize}
+For comparisons with schedules that descend, a one-level descent $\Delta_j$ must load at least as much as a hold ($\Phi_j\le\Delta_j$), which the linear pressure ramp satisfies. We call dynamics satisfying these axioms \emph{admissible}. For ZHL-16C with tolerance~\eqref{eq:tol} the dynamics axioms hold for any number of compartments with positive rates, any $a_i\ge 0$ and $0<b_i\le 1$, any $P_0>0$ and $\rho\ge0$, any inspired inert pressure that is monotone in depth, any assignment of stop depths to levels, and any non-negative GF schedule fixed for the ascent. The concrete transition interpolates the inspired pressure between adjacent levels, which represents ascents on a constant air or nitrox mixture exactly; a discrete gas switch, with different inspired pressures just before and just after it, is not represented by this transition, and its connection to the axioms is not formalised here. The remaining axiom, that holding at a level does not violate that level's ceiling (\emph{hold safety}), is a hypothesis of the general theorems. We discharge it for ZHL-16C at sea level ($P_0=1$~bar, 10~m per bar) with stops every 3~m, any non-negative GF schedule, and any depth-dependent nitrox fraction that does not exceed that of air and does not increase on the way up; this hold-safety bound covers mixtures chosen by depth, while the ascent transition itself is exact for a constant mixture. At altitude it is a genuine condition: with $P_0=0.7$~bar, a state in equilibrium with air at 2.9~m exceeds the tolerated pressure of the surface for compartment~16 unless $g\gtrsim0.13$.
+
+\begin{definition}
+A planner is \emph{monotone} if, from two feasible starts, the one at least as deep with every compartment at least as loaded is at least as deep at every later step (a longer or deeper dive never has a shorter time to surface). Its user setting is \emph{ordered} if a stricter setting is never shallower at any step. It is \emph{time consistent} if following its plan for $s$ steps and then applying its rule to the current state, including the computation of any anchor or key, gives the remainder of the original plan.
+\end{definition}
+
+A planner whose ceilings depend only on the level is time consistent by construction, and so is one whose anchor or key is fixed at the start of the ascent and carried along. If the executed ascent recomputes the anchor from the current state, a forecast that holds the anchor fixed need not remain accurate.
+
+\subsection{State-independent and stricter-with-severity schedules}
+
+\begin{theorem}\label{thm:fixed}
+Assume hold safety. If the GF schedule does not depend on the tissue state, then, from a feasible start, no feasible schedule of holds, one-level ascents and one-level descents that starts no shallower from a state no less loaded surfaces earlier than the planner; the planner is monotone; its setting is ordered (a pointwise lower schedule is never shallower); and it is time consistent.
+\end{theorem}
+
+A constant anchor with two gradient factors, and a single gradient factor, are such schedules. The starts compared must be planned with the same GF function: a schedule fixed before the dive but chosen differently for different planned dives is guaranteed to be ordered if it becomes stricter with severity, as in Theorem~\ref{thm:severity}. The monotonicity statement covers bottom phases: a profile at least as deep at every sample leaves every compartment at least as loaded, and a longer hold leaves every compartment at least as loaded provided every compartment is still loading, which holds throughout a constant-depth bottom phase from surface equilibrium. The proviso cannot be dropped, since a compartment above the inspired pressure is lowered by a longer hold; a longer stay at a shallower level after a deep segment can therefore shorten decompression for physical reasons, under any planner.
+
+\begin{theorem}\label{thm:severity}
+Assume hold safety for every schedule used. Let the GF schedule be chosen at the start of the ascent from a key, a larger key giving a pointwise lower schedule. If the key is the surfacing time of a reference planner with a state-independent schedule, and the reference planner, started feasibly, surfaces from the starts compared, the planner is monotone, its setting is ordered, and with the key carried along it is time consistent. Every assignment of schedules to keys that is bounded below lies above a largest assignment with lower schedules for larger keys (its antitone minorant).
+\end{theorem}
+
+The key must not change during the ascent. A key based on the tissue load would keep growing at decompression stops, because the slow compartments are still loading there (in ZHL-16C after 25~min at 30~m, compartments 9--16 lie below the inspired pressure of a 6~m stop, travel neglected), and the schedule would tighten in mid-ascent. Theorem~\ref{thm:severity} covers a reference surfacing time computed at the start of the ascent; any other key, such as maximum depth or a bottom time fixed when the diver leaves the bottom, keeps the guarantee only if it orders starts in the same way.
+
+\subsection{State-keyed loosening}
+
+Let $\kappa$ map a start state to a key and $F_k$ be the ceilings selected by key $k$, all with the same dynamics.
+
+\begin{definition}
+The rule has a \emph{visible loosening} if there are states $x_0\le x_1$ and a level $j$ such that both are feasible at level $j+1$ under their own ceilings, $x_1$ is feasible at level $j$ under $F_{\kappa(x_1)}$, and $x_0$ is not feasible at level $j$ under $F_{\kappa(x_0)}$.
+\end{definition}
+
+\begin{theorem}\label{thm:char}
+(i) If $x_0\le x_1$ implies $F_{\kappa(x_1)}(j)\subseteq F_{\kappa(x_0)}(j)$ for every level $j$, the planner is monotone under every admissible dynamics. (ii) If the rule has a visible loosening, it is not monotone under the admissible dynamics in which tissues do not change over a step: from two feasible starts at the same level, the heavier is strictly shallower after one step. Hence monotonicity under every admissible dynamics excludes visible loosenings. (iii) Under any dynamics, if after the ascent ramp the heavier state clears the next level under its own ceilings and the lighter state does not under its own, the heavier dive is shallower after one step.
+\end{theorem}
+
+Part (ii) uses a degenerate dynamics: it shows that the axioms alone cannot deliver monotonicity once ceilings loosen visibly, not that every physical dynamics reverses. Between (i) and (ii) lie rules whose ceilings loosen without a visible loosening; the theorem says nothing about them. The first-stop anchor loosens: a heavier state receives a deeper anchor and a pointwise higher GF above it. Whether ZHL-16C dynamics turn this into a reversal is a question of numbers. Two reversals are certified exactly in Lean, with interval arithmetic over all 16 compartments, for a planner with instantaneous travel, a 3~m grid and whole-minute stops: at 21~m with GF 30/70 a bottom time of 72~min gives 51~min of stops against 53~min after 71~min; and in a rule that anchors at the deepest stop performed, a voluntary 1-min stop at 12~m after 60~min at 21~m resets the anchor and gives 37~min of stops against 39~min without it. Section~\ref{sec:evidence} gives the reversals in the finite-rate implementations.
+
+\subsection{Fixed-anchor forecasts under recomputation}
+
+If the anchor is recomputed from the current state during the ascent, the ceilings ahead change as the slow compartments load at the stops. A forecast made with the current anchor held fixed, as displayed plans are computed, then differs from the ascent that recomputation executes: in a reference planner with instantaneous travel (four GF pairs, 21--45~m, 20--80~min) the two differed in 228 of 250 decompression dives (median difference 12~min, maximum 164~min), whereas freezing or ratcheting the anchor changed none. This is a property of the forecast, not of recomputation as such: a forecast that simulates the same recomputation is time consistent, as any deterministic rule on a state that includes the anchor is, and it equalled the executed ascent in all 250 dives, and the shift identity held at all 4{,}737 sampled states. None of the implementations we examined recomputes the anchor during the ascent; all freeze or ratchet it (Table~\ref{tab:anchors}). Freezing the anchor makes the displayed plan the executed one but keeps the loosening of Theorem~\ref{thm:char}; a schedule that does not loosen with the state avoids both, which is a sufficient condition, not a necessary one.
+
+\subsection{Scope}
+
+Trimix lies outside the hypotheses. Downward closure holds for the Bühlmann two-gas tolerance with $0\le g\le1$ whenever $a_\text{He}\ge a_{\text{N}_2}$, $b_\text{He}\le b_{\text{N}_2}$ and $1-(a_\text{He}-a_{\text{N}_2})/P_0-(b_{\text{N}_2}-b_\text{He})/b_\text{He}^2\ge 0$ for every compartment, which ZHL-16C (coefficients 1b) satisfies at sea level (smallest margin 0.20, compartment 1; 0.003 at $P_0=0.7$~bar; Appendix~\ref{app:trimix}; numerically 0 violations in 145{,}679 random states for the coefficient set with a 4-min first compartment). Hold safety can fail when nitrogen-rich tissue meets helium-rich gas: random search found 399 such states among 118{,}145. Switches from helium to nitrogen-rich gases also make inspired nitrogen non-monotone in depth. On trimix dives with the anchor fixed at the bottom depth, no hold broke a ceiling (0 of 6{,}228 holds breathing the bottom gas, 0 of 6{,}372 with switches to EAN50 or oxygen), and with a fixed anchor of 21 or 30~m no bottom-time reversal occurred (0 of 1{,}260 pairs); first-stop anchors were not tested on trimix.
+
+\section{Evidence in implementations}\label{sec:evidence}
+
+We built the five codes on the host and ran them on grids of air dives (Table~\ref{tab:rev}). A pair counts if both runs gave a complete plan, whatever the length of the decompression; hwOS runs with an incomplete-plan warning and DecoTengu runs that raised an error were excluded, which accounts for the smaller denominators. Figure~\ref{fig:bt} shows a bottom-time reversal in hwOS: at 24~m with GF 30/70, 106~min at the bottom gives 4~min less stop time than 105~min.
+
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+ & hwOS & OSTC4 & DecoTengu & dive-deco & Subsurface \\
+\midrule
+\multicolumn{6}{l}{\emph{Grid A: 18--60 m, bottom 10--90 min, seven GF pairs}}\\
+Bottom time $+1$ min & 35/7882 (5) & 60/8400 (7.7) & 21/8400 (5) & 1/8400 (0.08) & 0/8400 \\
+Depth $+3$ m & 0/7420 & 0/7938 & 0/7938 & 0/7938 & 0/7938 \\
+GF$_\text{low}$ $-5$ points & 454/3003 (6) & 717/3240 (7.5) & 182/3240 (5) & 113/3240 (1.6) & 2/3240 (0.7) \\
+\multicolumn{6}{l}{\emph{Grid B: 15--54 m, bottom 5--120 min}}\\
+Bottom time $+1$, GF 30/70 & 4/1391 (4) & 11/1610 (6) & 5/1605 (6) & -- & 0/1610 \\
+Bottom time $+1$, GF 55/70 & 0/1421 & 0/1610 & 0/1609 & -- & 0/1610 \\
+Bottom time $+1$, GF 55/55 & 0/1314 & 0/1610 & 0/1608 & -- & 0/1610 \\
+Bottom time $+1$, GF 70/70 & 0/1440 & 0/1610 & 0/1609 & -- & 0/1610 \\
+GF$_\text{low}$ 50$\to$55$\to$60 at 70 (5--90 min) & 0/2324 & 24/2408 (0.33) & -- & -- & 0/2408 \\
+\multicolumn{6}{l}{\emph{Multilevel and repetitive, GF 30/70, 55/70, 40/85, 20/80}}\\
+First dive longer & 6/660 (1) & 0/660 & -- & -- & 0/660 \\
+\bottomrule
+\end{tabular}
+\caption{Reversals: heavier dive or stricter setting with shorter total stop time, as reversals/pairs (largest reversal in minutes). Grid A: air, 3~m steps, GF 30/70, 30/80, 40/80, 20/70, 30/85, 50/80, 40/85 for bottom time and depth; GF$_\text{low}$ 10--50 in steps of 5 at GF$_\text{high}$ 70, 80, 90 and bottom times in steps of 10~min for GF$_\text{low}$. OSTC4 with the coefficient-table correction of~\cite{FukuiAudit}.}\label{tab:rev}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\linewidth]{figs/fig_bt_paradox_hwos.pdf}
+\caption{Total stop time against bottom time at 24~m in hwOS. With GF 30/70 one more minute at 105~min shortens the stops by 4~min; with GF 55/70 the curve is monotone over 92--120~min.}\label{fig:bt}
+\end{figure}
+
+On grid A every bottom-time reversal in hwOS, OSTC4 and DecoTengu came with an anchor 3~m deeper. Subsurface, whose anchor also depends on the state, showed none in bottom time even with decompressions of several hours, and 2 of 3{,}240 in GF$_\text{low}$. Its anchor has a floor of 10~m; removing the floor (one constant in \texttt{deco.cpp}) left the counts unchanged in the profile driver used for this comparison (0 of 8{,}400 and 3 of 3{,}240, against 0 and 3 for the unmodified code; this driver counts 3 where the stop-table driver of Table~\ref{tab:rev} counts 2), so the floor is not what suppresses the reversals. The remaining differences, a continuous anchor and interpolation of the tolerated pressure rather than of the GF, were not separated. On grid B, which extends bottom times to 120~min, GF 30/70 again reversed in hwOS, OSTC4 and DecoTengu (largest 6~min), while the single GFs 55 and 70, which Theorem~\ref{thm:fixed} covers, and GF 55/70, which it does not, gave no reversal in any implementation. With GF$_\text{high}$ 70, raising GF$_\text{low}$ from 50 to 60 still produced small reversals in OSTC4 (at most 0.33~min).
+
+On multilevel profiles in which one segment was made 3~m deeper (0 of 440 pairs per implementation for hwOS, OSTC4 and Subsurface), on reverse profiles made deeper (0 of 220), and on reverse profiles with a loading segment lengthened (0 of 220), no implementation produced a reversal. Lengthening a shallower segment while compartments were off-gassing shortened stops by up to one minute in 6--16 of 660 pairs per implementation, the physical case excluded by Theorem~\ref{thm:fixed}. In hwOS a longer first dive of a repetitive pair, which leaves every compartment more loaded, gave a shorter decompression on the second dive in 6 of 660 pairs.
+
+No-stop times are set by GF$_\text{high}$: GF 30/70 and 70/70 gave identical no-stop times in OSTC4 and Subsurface and differed by one minute in hwOS. One minute past the no-stop limit the first stop was at 0--3~m with at most 1.3~min of stops in all three. GF$_\text{low}$ plays little role near the no-stop limit, and the anchor problem arises once a dive requires real stops.
+
+Following the displayed plan, OSTC4 kept its first prediction (median difference $-0.02$~min, 899 dives with a first predicted ascent of up to 120~min) and hwOS surfaced a median 1.9~min earlier than first predicted (287 dives), because whole-minute stops are displayed rounded up.
+
+\section{Risk of the reversals}\label{sec:risk}
+
+A reversal is a defect for safety only if the shorter decompression of the heavier dive carries more risk than an alternative the planner could have given. We scored the schedules of a reference planner with two probabilistic models fitted by maximum likelihood to 3{,}322 air and nitrox man-dives of the BIG292 data set, marginal cases counted as non-events~\cite{Murphy2018,Murphy2017}: the exponential-exponential model PLBX3 (three compartments, no threshold) and the linear-exponential model LE1 (linear washout in the middle compartment above a crossover supersaturation, threshold in the slow compartment)~\cite{Thalmann1997}. Risk is
+\[
+P = 1-\exp\Bigl(-\sum_i g_i\int r_i\,dt\Bigr),\qquad r_i=\max\bigl(0,(p_i+P_\text{FVG}-P-\theta_i)/P\bigr),\quad P_\text{FVG}=0.1917\text{ atm},
+\]
+integrated through the dive and 48~h at the surface, with arterial nitrogen $0.79\,(P-0.0619$~atm) and, in LE1, linear washout at the rate $k\,(p_a-P-P_\text{XO}+P_\text{FVG})$ once $p\ge P+P_\text{XO}-P_\text{FVG}$. This rate joins the exponential branch continuously; the printed form of the linear branch in~\cite{Murphy2017} (Eq.~26) carries the opposite sign of $P_\text{FVG}$, which does not, and we take it as a misprint. With these conventions our implementation reproduces the published 2.3\% iso-risk air no-stop limits of the same LE1 fit~\cite{Murphy2018} within 1.3~min from 30 to 190~fsw (for example 263.7 against 265~min at 30~fsw and 9.3 against 9 at 190~fsw); a dry-gas arterial pressure, $P-P_\text{FVG}$, or the opposite sign of $P_\text{FVG}$ in the linear rate miss them by 39--247~min. Schedules come from a reference ZHL-16C planner with the first-stop anchor (instantaneous travel, 3~m grid, whole-minute stops) on grid A; the risk replay adds descent at 18~m/min within the bottom time and ascent at 9~m/min. PLBX3 gives 2.7\%, 2.0\% and 1.2\% for no-stop air dives of 18~m/60~min, 30~m/25~min and 40~m/10~min.
+
+Murphy and co-workers found LE1 to describe these data much better than PLBX3 (log-likelihood difference test $p=5.6\times10^{-6}$, weighted AICc index 0.99 for LE1)~\cite{Murphy2018}; we take LE1 as the primary model and PLBX3 as a check on model structure. All values are point estimates at the fitted parameters; parameter uncertainty was not propagated, and differences below $10^{-4}$ percentage points are counted as ties.
+
+The reference planner reversed 32 of the 8{,}003 bottom-time pairs in which the lighter dive needed stops (by 1--5~min), and 464 of the 3{,}033 GF$_\text{low}$ pairs (by 1--8~min). Figure~\ref{fig:yard} sets the risk differences against reference scales computed on the same grid with the same models. The question for a reversal is whether the heavier dive's own schedule carries more risk than the schedule a rule that does not loosen would have given it. We built that schedule by fixing the anchor at the lighter dive's value and starting from the first stop the heavier tissue can reach under the resulting GF function, which in all 32 pairs lies 3~m below the anchor; it is longer than the reversed schedule in every pair. In LE1 the reversed schedule carried more risk in 27 of 32 pairs (median $+0.07$ percentage points, range $-0.05$ to $+0.17$); PLBX3 rated it riskier in 5 (median $-0.06$). As a reference scale, one ordinary extra bottom minute added a median 0.10 (LE1) and 0.09 (PLBX3) points, and the heavier dive of a reversed pair carried 0.13 (LE1; riskier in all 32) and 0.02 (PLBX3; riskier in 25, one tie) points more than the lighter one.
+
+In the tested grid, a five-point lower GF$_\text{low}$ changed modelled risk by a median $-0.004$ (LE1; lower in 1{,}641 of 3{,}033 pairs, higher in 921, ties 471) and $+0.008$ points (PLBX3). Before integration, zero-minute stops are removed and consecutive ascent segments at the same rate merged, so that the same physical path gives the same risk; at a four times finer step the classification changed for 4 (LE1) and 8 (PLBX3) of the roughly 1{,}000 pairs within 0.01 points. Changes of GF$_\text{high}$ are of another order: raising GF$_\text{high}$ from 70 to 100 with GF$_\text{low}$ 30 shortened decompression by a median 49\% and raised LE1 risk by a median 0.45 points (up to 5.3; PLBX3 0.13), and a single GF 70 in place of 30/70 shortened decompression by a median 14\% (up to 33\%) with median changes of $+0.14$ (LE1, up to 1.1) and $-0.16$ points (PLBX3). Within each stratum of total stop time ($\le60$, 60--180, $>180$~min) the median effect of a GF$_\text{low}$ step stayed below that of one ordinary bottom minute in both models. Risks of the reversed bottom-time pairs ranged from 1.2 to 14.3\% in LE1 and from 1.6 to 12.0\% in PLBX3.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_yardstick.pdf}
+\caption{Differences in modelled risk on grid A (reference planner, first-stop anchor). Boxes: quartiles; whiskers: 5th--95th percentiles; points: individual reversed pairs. The fixed-anchor schedule starts at the first stop the heavier tissue can reach. The LE1 whisker for the GF$_\text{high}$ change extends to 4.7 points.}\label{fig:yard}
+\end{figure}
+
+At the fitted parameter values, then, the better-supported model attributes a small median additional risk to the reversed schedules in the fixed-anchor comparison (27 pairs up, 5 down), the other model a small reduction. In the tested grid, five-point reductions of GF$_\text{low}$ had small median effects, whereas raising GF$_\text{high}$ from 70 to 100 at GF$_\text{low}$ 30 raised LE1 risk by a larger median; larger changes of GF$_\text{low}$ can also move modelled risk, as the comparison of 30/70 with 70/70 shows. These comparisons concern the specified changes and fitted models; they do not establish equivalence, nor the clinical harm or safety of the reversals.
+
+\section{Remedies and data-based examples}\label{sec:examples}
+
+Any GF schedule fixed before the dive and shared by the dives compared removes the reversals (Theorem~\ref{thm:fixed}); the choice among such schedules is a choice of stop distribution and length, to be made on outcome data. We compare three on Fraedrich's profiles with an independent fsw planner (ZHL-16C coefficients 1b, 33~fsw per atmosphere, all pressures in bar with 1~atm $=1.01325$~bar, descent 60~fsw/min, ascent 30~fsw/min, 10~fsw stops, a stop counted as significant if it lasts at least 1~min).
+
+\paragraph{A single GF.} Fraedrich tested 100/100, 70/70 and GF$_\text{high}$ 70 with GF$_\text{low}$ 55; inferred from these three points, a single GF should be at most 70 for TDT, and he reported a first significant stop at 60~fsw for 70/70. Our planner gives the same first stop for GF 70, and puts the first significant stop in the 40--70~fsw range for every single GF from 0.45 to 1.0 (Table~\ref{tab:single}). Because a single GF gives a monotone planner, schedules are ordered with exposure, so that a set of test profiles brackets the schedules of the profiles between them; whether the acceptance criteria of a validation transfer in the same way is a separate question that monotonicity alone does not settle. The cost of a single GF is shape: on the deep-stop profile a total stop time near the Navy trial's 174~min needs GF 0.50 (180~min) and puts the first significant stop at 70~fsw, the deeper distribution that the trial found riskier.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{ccccccc}
+\toprule
+ & & \multicolumn{3}{c}{Stop time (stop + ascent travel)} & \\
+Single GF & First stop & 170/30 & 120/50 & 150/40 & No-stop time 60 fsw \\
+\midrule
+1.00 & 40 fsw & 53 (59) & 54 (58) & 65 (70) & 58 \\
+0.70 & 60 fsw & 104 (109) & 106 (110) & 125 (130) & 29 \\
+0.60 & 60 fsw & 133 (139) & 139 (143) & 161 (166) & 22 \\
+0.55 & 60 fsw & 155 (161) & 159 (163) & 183 (188) & 18 \\
+0.50 & 70 fsw & 180 (186) & 182 (186) & 215 (220) & 15 \\
+\bottomrule
+\end{tabular}
+\caption{Single-GF ZHL-16C on Fraedrich's profiles (minutes; bottom depth in fsw / bottom time). The value in parentheses adds the travel from the bottom to the surface at 30~fsw/min, Fraedrich's definition of TDT. The 3\% isopleth values are not tabulated in~\cite{Fraedrich2018} and are not reproduced here.}\label{tab:single}
+\end{table}
+\paragraph{A constant anchor.} A two-point GF with an anchor fixed in advance keeps the shallow distribution that a single GF cannot express. With the anchor fixed at 70~fsw, GF 1.00 at the anchor and GF$_\text{high}\approx0.4434$ at the surface, calibrated to the trial's total stop time, give 174~min of stops on the deep-stop profile with the first significant stop at 50~fsw and 106~min at 10~fsw, against 70~fsw and 97~min for the single GF 0.50 (anchors of 100 and 170~fsw give 50--60~fsw). This reverse gradient resembles the optimum found by De Ridder and co-workers when fitting GF to the Navy shallow-stop schedule~\cite{DeRidder2023}.
+
+\paragraph{A severity-keyed GF.} A single GF of 70 halves the no-stop time at 60~fsw compared with GF 100, although no-stop times pass Fraedrich's test at GF 100. As an example of Theorem~\ref{thm:severity}, set
+\[
+g = g_\text{hi} - (g_\text{hi}-g_\text{lo})\min(1, \text{key}/\tau),
+\]
+with $(g_\text{hi},g_\text{lo})$ equal to $(0.95,0.70)$, $(0.90,0.62)$ and $(0.85,0.55)$ for a lenient, normal and strict level, and $\tau=14.4$~min. The key is the decompression time that a GF-100 planner would require at the start of the ascent; for dives to the same depth it orders dives as the reference surfacing time of Theorem~\ref{thm:severity} does, but across depths it is not covered by the theorem, and we checked it numerically. $\tau$ is the smaller key of the two shortest bottom times for which Fraedrich found GF 100 insufficient, so all of his decompression profiles fall in the range $g=g_\text{lo}$, and their results are those of the single GF $g_\text{lo}$. No-stop times at 60~fsw are 43--53~min, against 29~min for GF 70 (Figure~\ref{fig:rule}). Over bottom times of 5--80~min at 60 and 100~fsw no reversal occurred, but the rule rises steeply, by up to 8.1~min of decompression per minute of bottom time at 100~fsw. The intermediate range $0<\text{key}<\tau$ is not constrained by Fraedrich's tests; there the lenient level is at most 0.23 (LE1) and 0.14 (PLBX3) percentage points above GF 70, against up to 0.39 and 0.21 for GF 100. In the no-stop range (key $=0$), where the rule is loosest, all three levels behave like GF 100 in the models (at most 0.22--0.26 points above GF 70 in LE1, against 0.29 for GF 100); this is the intended trade, since no-stop times pass Fraedrich's test at GF 100. These values are examples, not recommendations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_severity_rule.pdf}
+\caption{Example severity-keyed rule. Left: GF used for the ascent against the key. Right: no-stop times at 40, 60, 80, 100 and 130~fsw (12, 18, 24, 30 and 40~m) for the three levels and for a fixed GF 70.}\label{fig:rule}
+\end{figure}
+
+\section{Discussion}
+
+\paragraph{The anchor, not the number of gradient factors.} Two gradient factors with a constant anchor are as monotone as one. The reversals come from computing the anchor from the diver's state, which makes the deeper first stop of a heavier dive loosen every stop above it. Recomputing the anchor removes the dependence on the start but can invalidate a forecast that holds the anchor fixed; freezing it keeps the forecast and keeps the loosening. For the displayed plan the situation resembles that of rules and discretion in economics~\cite{KydlandPrescott1977}: a forecast computed as if today's choice will be kept is not what a planner that re-chooses executes. Here, unlike there, freezing the state-dependent choice does not rescue the ordering, because the choice itself loosens with the state.
+
+\paragraph{Designs.} In order of the guarantees they carry: a GF schedule fixed before the dive (single GF or constant anchor) and the same for the dives being compared; a GF derived from the actual dive through a key fixed at the start of the ascent and stricter for heavier dives; and, for existing computers, two gradient factors with a small spread. GF 55/70 removed the bottom-time reversals on our grids but is not covered by any theorem, and small GF$_\text{low}$ reversals remained in OSTC4. Padding the last stop to the longest total of any lighter input on a tested grid gives the least majorant of total stop time that is monotone on that grid (Appendix~\ref{app:lean}); it orders total stop times, not depth trajectories, and assumes, as the instantaneous model does, that the last stop is safe to extend; on grid A it added a mean of at most 0.015~min and at most 5--7.7~min to bottom-time and depth schedules, and a mean of 0.09--0.31~min to GF$_\text{low}$ schedules (Subsurface: at most 0.67~min).
+
+\paragraph{What GF$_\text{low}$ was for.} GF$_\text{low}$ was introduced to place deep stops according to the dive~\cite{BakerDeep}. The Navy trial found more DCS when stop time was moved deeper~\cite{NEDU2011}, and fitting GF to Navy schedules gives GF$_\text{low}$ at or above GF$_\text{high}$~\cite{DeRidder2023}. A low GF$_\text{low}$ thus carries the cost of the state-dependent anchor without a demonstrated benefit. Lowering a single GF to lengthen decompression also deepens the first stop; a constant anchor with a reverse gradient lengthens decompression in the shallow stops instead.
+
+\paragraph{Limitations.} The theorems concern a model of the planners. Given the same anchor, the implementations differ from a finite-rate reference planner by a median of 1.3\% (hwOS; range 0.3--4.1\%), 4.1\% (OSTC4; 2.8--5.7\%) and 6.7\% (Subsurface; 3.0--12.7\%) on schedules with at least 60~min of stops. Closed-source computers were not examined. The probabilistic models are two models fitted to Navy air and nitrox data, with parameters from one fit~\cite{Murphy2018}, some poorly determined (the confidence interval of the LE1 middle-compartment rate exceeds the estimate); the implementation was checked against published no-stop limits for LE1 only. They disagree on the direction of the differences studied here, and neither certifies a schedule. Hold safety at altitude was not proved.
+
+\section{Conclusion}
+
+State-dependent anchor selection breaks ordering properties that users and testers of gradient-factor planners assume: in implementations a longer dive can receive a shorter decompression, and a lower GF$_\text{low}$ a shorter one too. A ceiling rule with a visible loosening cannot be guaranteed monotone by the structure of the decompression model, and the first-stop anchor loosens the ceilings as the tissue state becomes heavier. A GF schedule fixed in advance and shared by the dives compared---a constant anchor or a single gradient factor---or one that becomes stricter with a reference surfacing time fixed for the ascent, is monotone under every admissible dynamics and gives a setting that orders schedules as the diver expects, which lets developers test planners by the order of their outputs. In the better-fitting probabilistic model the reversed schedules carry a small median additional risk relative to a fixed anchor; the clinical consequences of particular settings rest on outcome data.
+
+\section*{Data and code availability}
+Lean sources, firmware harness sources with build scripts and patches, scripts and outputs are available at \url{https://github.com/hirokifukui/gf-state-anchors} and archived at Zenodo (\href{https://doi.org/\ZenodoDOI}{doi:\ZenodoDOI}); the firmware sources are fetched at the pinned commits of Table~\ref{tab:anchors}. The Lean development builds with Lean~4 (v4.31.0-rc1) and Mathlib (commit d568c8c); the declarations used in this paper are listed in Appendix~\ref{app:lean}; they depend only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and no \texttt{sorry} remains.
+
+\section*{Use of AI tools}
+Large language models were used for programming assistance, Lean proof development and editing. The author checked that each Lean statement formalises the corresponding statement in the text, checked all results, and is responsible for the content.
+
+\section*{Funding and competing interests}
+This work was self-funded. The author declares no competing interests.
+
+\appendix
+\sloppy
+\section{Proof sketches and Lean declarations}\label{app:lean}
+
+\paragraph{Theorem~\ref{thm:fixed}.} By induction on the step: if the planner is no lower and no more loaded than the compared schedule, then whether the schedule holds, ascends or descends, the planner's next level and state are no lower and no more loaded, using monotonicity of $\Phi,\Psi$, the order axioms between them, downward closure, and hold safety for feasibility. Monotonicity is the special case in which the compared schedule is the planner from the heavier start; the setting is ordered because a lower schedule shrinks every feasible set; time consistency is the shift identity of the step function. Lean, all in namespace \texttt{Marsh.Gen}: \texttt{gen\_dominates}, \texttt{gen\_mono\_start}, \texttt{gen\_conservative}, \texttt{gen\_consistent}; bottom phases \texttt{expo\_mono}, \texttt{gen\_deeper}, \texttt{holdN\_ge}, \texttt{gen\_longer}, \texttt{hold\_lowers} (\texttt{General.lean}); hold safety \texttt{zhl\_holdSafe} (\texttt{GeneralZHL.lean}).
+
+\paragraph{Theorem~\ref{thm:severity}.} The reference surfacing time is monotone in the start by Theorem~\ref{thm:fixed}, so a heavier start gets a key at least as large and hence a pointwise lower schedule; a lower schedule is never shallower (Theorem~\ref{thm:fixed}, ordered setting), and a heavier start under a fixed schedule is never shallower (monotonicity); composing gives monotonicity. The setting is ordered because a stricter level lowers the schedule for the same key, which is \texttt{gen\_conservative} applied to that key. Lean, namespace \texttt{Marsh.Gen}: \texttt{sTime\_mono}, \texttt{severity\_monotone}, \texttt{severity\_consistent} (\texttt{Severity.lean}); \texttt{gen\_stricter\_heavier}, \texttt{rule\_monotone}, \texttt{antitoneMinorant\_le}, \texttt{antitoneMinorant\_anti}, \texttt{le\_antitoneMinorant} (\texttt{Stricter.lean}).
+
+\paragraph{Theorem~\ref{thm:char}.} (i) Run the lighter start under the heavier start's ceilings, which are contained in its own, and compare. (ii) With $\Phi=\Psi=\mathrm{id}$ the heavier state ascends and the lighter holds. (iii) Unfold one step. Lean, namespace \texttt{Marsh.Finite}: \texttt{keyed\_monotone}, \texttt{visible\_loosening\_breaks}, \texttt{monotone\_all\_dynamics\_no\_loosening}, \texttt{one\_step\_reversal} (\texttt{Necessity.lean}). Certificates: \texttt{Marsh.P16.bottom\_time\_paradox} (\texttt{BT.lean}), \texttt{Marsh.P16.anchor\_paradox\_16} (\texttt{P16.lean}). Wrapper: \texttt{Marsh.Wrapper.W\_least}, \texttt{Marsh.P16.pad\_last\_stop}.
+
+\section{Downward closure for two gases}\label{app:trimix}
+With nitrogen and helium tensions $n,e\ge0$, $p=n+e>0$, the Bühlmann two-gas coefficients are $a=(a_\text{N}n+a_\text{He}e)/p$ and $b=(b_\text{N}n+b_\text{He}e)/p$, and a state is feasible at ambient pressure $P\ge P_0$ if $G=p-P-g(a+P/b-P)\le0$. Write $G=(1-g)(p-P)+g(p-a-P/b)$. Then
+\[
+\frac{\partial G}{\partial n}=1+g\frac{(a_\text{He}-a_\text{N})e}{p^2}+gP\frac{(b_\text{N}-b_\text{He})e}{p^2b^2}\ \ge 1,\qquad
+\frac{\partial G}{\partial e}=1-g\frac{n}{p^2}\Bigl((a_\text{He}-a_\text{N})+P\frac{b_\text{N}-b_\text{He}}{b^2}\Bigr).
+\]
+Every state with $p\le P$ is feasible, because $p-P\le0$ and $p-a-P/b\le p-P\le0$. Where $p>P$ we have $n/p^2\le1/p<1/P\le1/P_0$, $b\ge b_\text{He}$ and $g\le1$, so $\partial G/\partial e\ge 1-(a_\text{He}-a_\text{N})/P_0-(b_\text{N}-b_\text{He})/b_\text{He}^2\ge0$ under the stated condition. Lowering $n$ lowers $G$ everywhere; lowering $e$ does not raise $G$ while $p>P$, and once $p\le P$ every further state is feasible. Hence a state below a feasible state is feasible. For ZHL-16C (coefficients 1b) the smallest margin is 0.196 at $P_0=1$ and 0.003 at $P_0=0.7$~bar.
+
+\begin{thebibliography}{99}\small
+\bibitem{Sayer2016} M.~D.~J. Sayer, E.~Azzopardi, A.~Sieber, User settings on dive computers: reliability in aiding conservative diving, \emph{Diving Hyperb.\ Med.} 46(2) (2016) 98--110.
+\bibitem{DeRidder2023} S.~De Ridder, N.~Pattyn, X.~Neyt, P.~Germonpré, Selecting optimal air diving gradient factors for Belgian military divers: more conservative settings are not necessarily safer, \emph{Diving Hyperb.\ Med.} 53(3) (2023) 251--258, doi:10.28920/dhm53.3.251-258.
+\bibitem{DiveKit2026} Dive Kit, Changelog, versions 2.9.0 (17 September 2026) and 2.10.0 (23 September 2026), \url{https://divekit.app/changelog/}, accessed 10 December 2026.
+\bibitem{Helling2017} R.~Helling, Why is Bühlmann not like Bühlmann, The Theoretical Diver, 2 November 2017, \url{https://thetheoreticaldiver.org/wordpress/index.php/2017/11/02/why-is-buhlmann-not-like-buhlmann/}, accessed 10 December 2026.
+\bibitem{BakerDeep} E.~C. Baker, Clearing up the confusion about ``deep stops'', undated (after 1998), \url{https://www.shearwater.com/wp-content/uploads/2012/08/Deep-Stops.pdf}, accessed 10 December 2026.
+\bibitem{Buhlmann2002} A.~A. Bühlmann, E.~B. Völlm, P.~Nussberger, \emph{Tauchmedizin: Barotrauma, Gasembolie, Dekompression, Dekompressionskrankheit, Dekompressionscomputer}, 5th ed., Springer, Berlin, 2002.
+\bibitem{Fraedrich2018} D.~Fraedrich, Validation of algorithms used in commercial off-the-shelf dive computers, \emph{Diving Hyperb.\ Med.} 48(4) (2018) 252--258, doi:10.28920/dhm48.4.252-258.
+\bibitem{Lean4} L.~de Moura, S.~Ullrich, The Lean 4 theorem prover and programming language, in: \emph{CADE-28}, LNCS 12699, Springer, 2021, pp.~625--635, doi:10.1007/978-3-030-79876-5\_37.
+\bibitem{Mathlib} The mathlib Community, The Lean mathematical library, in: \emph{CPP 2020}, ACM, 2020, pp.~367--381, doi:10.1145/3372885.3373824.
+\bibitem{FukuiAudit} H.~Fukui, Do dive planners keep their own gradient factors? An audit of four open-source decompression codes with Lean-proved endpoint theorems, arXiv:2612.05016, 2026.
+\bibitem{Schreiner1971} H.~R. Schreiner, P.~L. Kelley, A pragmatic view of decompression, in: C.~J. Lambertsen (Ed.), \emph{Underwater Physiology IV}, Academic Press, 1971, pp.~205--219, doi:10.1016/B978-0-12-434750-2.50030-7.
+\bibitem{NEDU2011} D.~J. Doolette, W.~A. Gerth, K.~A. Gault, Redistribution of decompression stop time from shallow to deep stops increases incidence of decompression sickness in air decompression dives, NEDU TR 11-06, Navy Experimental Diving Unit, Panama City, FL, 2011.
+\bibitem{Weathersby1984} P.~K. Weathersby, L.~D. Homer, E.~T. Flynn, On the likelihood of decompression sickness, \emph{J. Appl.\ Physiol.} 57(3) (1984) 815--825, doi:10.1152/jappl.1984.57.3.815.
+\bibitem{Thalmann1997} E.~D. Thalmann, E.~C. Parker, S.~S. Survanshi, P.~K. Weathersby, Improved probabilistic decompression model risk predictions using linear-exponential kinetics, \emph{Undersea Hyperb.\ Med.} 24(4) (1997) 255--274.
+\bibitem{GerthVann1997} W.~A. Gerth, R.~D. Vann, Probabilistic gas and bubble dynamics models of decompression sickness occurrence in air and nitrogen-oxygen diving, \emph{Undersea Hyperb.\ Med.} 24(4) (1997) 275--292.
+\bibitem{Howle2017} L.~E. Howle, P.~W. Weber, E.~A. Hada, R.~D. Vann, P.~J. Denoble, The probability and severity of decompression sickness, \emph{PLoS ONE} 12(3) (2017) e0172665, doi:10.1371/journal.pone.0172665.
+\bibitem{Murphy2018} F.~G. Murphy, A.~J. Swingler, W.~A. Gerth, L.~E. Howle, Iso-risk air no decompression limits after scoring marginal decompression sickness cases as non-events, \emph{Comput.\ Biol.\ Med.} 92 (2018) 110--117, doi:10.1016/j.compbiomed.2017.11.012.
+\bibitem{Murphy2017} F.~G. Murphy, The impact of weighting marginal DCS events as non-events, pharmacokinetic gas content models, and optimal decompression schedule calculation, PhD dissertation, Duke University, 2017, \url{http://hdl.handle.net/10161/16264}.
+\bibitem{KydlandPrescott1977} F.~E. Kydland, E.~C. Prescott, Rules rather than discretion: the inconsistency of optimal plans, \emph{J. Polit.\ Econ.} 85(3) (1977) 473--491, doi:10.1086/260580.
+\end{thebibliography}
+\end{document}

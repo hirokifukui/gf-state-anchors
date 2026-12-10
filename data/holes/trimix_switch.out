@@ -1,0 +1,5 @@
+feasible samples 145679 violations 0
+worst None
+feasible starts 118145 hold violations 399 worst (-0.22158389914686527, np.int64(0), 41.8, 0.22, 0.13, 0.76, 5.73, 0.89, 0.5, True)
+checked holds 6228 ceiling broken by holding 0 None
+checked holds 6372 ceiling broken by holding after a switch 0 None

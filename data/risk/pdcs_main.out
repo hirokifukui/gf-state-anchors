@@ -1,0 +1,5 @@
+# No-stop example dives (depth m, bottom min): modelled risk in %; columns are PLBX3 then LE1, each with the h2o, dry and pfvg conventions of pdcs.py (the analyses in the paper use h2o; PLBX3 h2o gives the 2.7/2.0/1.2 % quoted in §5)
+18 60 [np.float64(2.67), np.float64(4.74), np.float64(0.88), np.float64(1.88), np.float64(3.34), np.float64(0.91)]
+30 25 [np.float64(1.98), np.float64(3.75), np.float64(0.72), np.float64(1.86), np.float64(3.02), np.float64(0.99)]
+40 10 [np.float64(1.17), np.float64(2.37), np.float64(0.65), np.float64(1.23), np.float64(1.81), np.float64(0.75)]
+12 200 [np.float64(5.76), np.float64(8.37), np.float64(2.69), np.float64(3.35), np.float64(6.46), np.float64(0.8)]

@@ -1,0 +1,46 @@
+Third-party material
+
+1. hwOS firmware (heinrichs weikamp gmbh), src/p2_deco.c, GNU General Public
+   License v3 or later. Not included; drivers/build_all.sh clones it at the pinned
+   commit of the GitHub mirror of the official repository. The diff in
+   drivers/hwos/ modifies it and contains excerpts of it; the harnesses are compiled
+   together with it. drivers/hwos/ is distributed under the GNU General Public
+   License v3 or later (drivers/hwos/LICENSE).
+
+2. OSTC4 firmware (heinrichs weikamp gmbh and contributors). Not included;
+   cloned at the pinned commit of the GitHub mirror of the official repository.
+   Common/Src/decom.c and the headers used carry GNU General Public License
+   v3-or-later notices; Discovery/Src/buehlmann.c carries no file-level notice and
+   is treated as GPL-3.0-or-later, the licence stated by the other source files of
+   the same firmware. The harnesses (harness.c, o4_prof.c, tc.c, stub.c,
+   stub_headers/) are compiled together with these files, and
+   ostc4_D3_coefficients.patch contains short excerpts of them. drivers/ostc4/ is
+   distributed under the GNU General Public License v3 or later
+   (drivers/ostc4/LICENSE).
+
+3. Subsurface (the Subsurface developers), GNU General Public License v2.0 only
+   (SPDX identifier GPL-2.0 in its source files). Not included; cloned at the
+   pinned commit, and the headers of its libdivecomputer submodule
+   (Subsurface/libdc, LGPL-2.1) are fetched at build time. The drivers link
+   Subsurface's core; drivers/subsurface/shims.cpp contains a verbatim copy of
+   get_gas_string from core/qthelper.cpp; nofloor.diff contains a short excerpt of
+   core/deco.cpp. drivers/subsurface/ is distributed under the GNU General Public
+   License v2.0 only (drivers/subsurface/LICENSE).
+
+4. dive-deco (Kuba Groblewski), MIT License ("Copyright (c) 2024 Kuba
+   Groblewski"). Not included; cloned at the pinned commit. drivers/divedeco/
+   gridpairs.rs and data/meta/glgrid.rs are examples compiled against it and are
+   distributed under the MIT License (root LICENSE).
+
+5. DecoTengu 0.14.1 (Artur Wroblewski), GNU General Public License v3 or later.
+   Not included; the source distribution is downloaded by drivers/build_all.sh,
+   and data/meta/dt_*.py and data/holes/dt*.py import it at run time.
+
+6. Lean 4 and Mathlib, Apache License 2.0. Not included. The toolchain is
+   specified in lean/lean-toolchain; Mathlib is pinned in lean/lake-manifest.json
+   and fetched by Lake.
+
+7. Driver outputs in data/ are the schedules printed by the programs in 1-5 when
+   run on the grids, together with the author's analyses of them. They are
+   distributed under CC BY 4.0; the licences of those programs are understood not
+   to extend to their output.

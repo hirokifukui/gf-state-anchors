@@ -1,0 +1,4 @@
+58c58
+< 	.gf_low_position_min = 1.0,
+---
+> 	.gf_low_position_min = 0.0,
