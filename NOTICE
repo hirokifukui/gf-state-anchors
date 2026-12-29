@@ -30,12 +30,15 @@ Third-party material
 
 4. dive-deco (Kuba Groblewski), MIT License ("Copyright (c) 2024 Kuba
    Groblewski"). Not included; cloned at the pinned commit. drivers/divedeco/
-   gridpairs.rs and data/meta/glgrid.rs are examples compiled against it and are
+   gridpairs.rs, drivers/divedeco/gridruns.rs and data/meta/glgrid.rs are examples compiled against it and are
    distributed under the MIT License (root LICENSE).
 
 5. DecoTengu 0.14.1 (Artur Wroblewski), GNU General Public License v3 or later.
    Not included; the source distribution is downloaded by drivers/build_all.sh,
    and data/meta/dt_*.py and data/holes/dt*.py import it at run time.
+   data/dhm/decotengu/dt_runs.py replaces one function of its engine.py
+   with an adapted version and is distributed under the GNU General
+   Public License v3 or later (data/dhm/decotengu/LICENSE).
 
 6. Lean 4 and Mathlib, Apache License 2.0. Not included. The toolchain is
    specified in lean/lean-toolchain; Mathlib is pinned in lean/lake-manifest.json

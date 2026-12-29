@@ -1,0 +1,53 @@
+1. Main grid: reversals/pairs (share; largest, min) of total stop time
+  bottom time +1 min
+    hwOS: 35/7882 (0.4%; 5.00)
+    OSTC4: 60/8400 (0.7%; 7.67)
+    DecoTengu: 28/8400 (0.3%; 5.00)
+    dive-deco: 1/8400 (0.0%; 0.08)
+    Subsurface: 0/8400 (0.0%; 0.00)
+    pairs together 41482
+  depth +3 m
+    hwOS: 0/7420 (0.0%; 0.00)
+    OSTC4: 0/7938 (0.0%; 0.00)
+    DecoTengu: 0/7938 (0.0%; 0.00)
+    dive-deco: 0/7938 (0.0%; 0.00)
+    Subsurface: 0/7938 (0.0%; 0.00)
+    pairs together 39172
+  GF-Low -5
+    hwOS: 454/3003 (15.1%; 6.00)
+    OSTC4: 717/3240 (22.1%; 7.50)
+    DecoTengu: 200/3240 (6.2%; 6.00)
+    dive-deco: 113/3240 (3.5%; 1.57)
+    Subsurface: 2/3240 (0.1%; 0.67)
+    pairs together 15963
+  GF-High -10
+    hwOS: 0/2217 (0.0%; 0.00)
+    OSTC4: 0/2430 (0.0%; 0.00)
+    DecoTengu: 0/2430 (0.0%; 0.00)
+    dive-deco: 0/2430 (0.0%; 0.00)
+    Subsurface: 0/2430 (0.0%; 0.00)
+    pairs together 11937
+2. Bottom-time reversals: total stop time before the extra minute, and change of the anchor
+  hwOS: min 33.0 median 165.0 max 483.0; at most 60 min 3/35; anchor deeper by [3.0] m
+  OSTC4: min 19.7 median 193.2 max 951.7; at most 60 min 13/60; anchor deeper by [3.0] m
+  DecoTengu: min 36.0 median 227.0 max 917.0; at most 60 min 3/28; anchor deeper by [3.0] m
+  together 123, at most 60 min 19
+3. Incomplete hwOS plans on the bottom-time grid: 518; depth 45-60 m; bottom time at least 57 min
+4. GF-Low 10 against 50: change of total stop time, dives with at least 10 min of stops at GF-Low 50
+  hwOS: n 296 median +12.9% interquartile range +9.9 to +16.4%
+  OSTC4: n 328 median +12.3% interquartile range +7.8 to +16.1%
+  DecoTengu: n 331 median +15.9% interquartile range +12.6 to +18.9%
+  dive-deco: n 331 median +24.1% interquartile range +20.5 to +28.7%
+  Subsurface: n 328 median +30.2% interquartile range +26.1 to +33.9%
+5. Second grid, bottom time +1 min: reversals/pairs (largest, min)
+  30/70: hwOS 4/1391 (4.00), OSTC4 11/1610 (6.00), DecoTengu 6/1609 (5.00), dive-deco 0/1610 (0.00), Subsurface 0/1610 (0.00)
+  55/70: hwOS 0/1421 (0.00), OSTC4 0/1610 (0.00), DecoTengu 0/1610 (0.00), dive-deco 0/1610 (0.00), Subsurface 0/1610 (0.00)
+  55/55: hwOS 0/1314 (0.00), OSTC4 0/1610 (0.00), DecoTengu 0/1610 (0.00), dive-deco 0/1610 (0.00), Subsurface 0/1610 (0.00)
+  70/70: hwOS 0/1440 (0.00), OSTC4 0/1610 (0.00), DecoTengu 0/1610 (0.00), dive-deco 0/1610 (0.00), Subsurface 0/1610 (0.00)
+  single GF together: 0/15634
+  55/70 together: 0/7861
+6. hwOS at 24 m (Figures 1 and 2)
+  GF 30/70, 104 min: anchor 12 m, stops 141 min, first stop 12 m
+  GF 30/70, 105 min: anchor 12 m, stops 143 min, first stop 12 m
+  GF 30/70, 106 min: anchor 15 m, stops 139 min, first stop 12 m
+  GF 30/70, 107 min: anchor 15 m, stops 143 min, first stop 12 m

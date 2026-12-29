@@ -79,5 +79,6 @@ Build products go to `drivers/build/<code>/`, which the analysis scripts read (o
 - Subsurface: the core is compiled unmodified (see `subsurface/NOTES.md`). `build_all.sh` makes three drivers:
   `ss_drv` (input `D BT GFlo GFhi descent_rate`, detailed stop table), `ss_ml` (input `gl gh n d1 t1 ...`, descent 18 m/min,
   the one-line output above) and `ss_ml_nofloor` (`ss_ml` with `nofloor.diff`, the one-constant ablation of Section 4: anchor floor 1.0 -> 0.0 bar).
-- dive-deco: `build_all.sh` copies `divedeco/gridpairs.rs` into the clone's `examples/` and runs `cargo run --release --example gridpairs`.
+- dive-deco: `build_all.sh` copies `divedeco/gridpairs.rs` and `divedeco/gridruns.rs` into the clone's `examples/` and runs them;
+  `gridruns` writes the total stop times in `data/dhm/divedeco/dd_*.txt` (to `drivers/build/`).
 - DecoTengu: `build_all.sh` downloads the sdist of `decotengu==0.14.1` and unpacks it to `build/decotengu/decotengu-0.14.1`.

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this archive, please cite it using the metadata below, and the paper listed under references. Licences apply per directory and file (README.md, Licence; NOTICE); they are not alternatives."
+message: "If you use this archive, please cite it using the metadata below. Licences apply per directory and file (README.md, Licence; NOTICE); they are not alternatives."
 title: "gf-state-anchors: Lean proofs, firmware harnesses and data"
 type: software
 authors:
@@ -7,10 +7,10 @@ authors:
     given-names: Hiroki
     orcid: "https://orcid.org/0009-0008-7122-522X"
     affiliation: "Research Institute of Criminal Psychiatry / Sex Offender Medical Center, Tokyo, Japan; Department of Neuropsychiatry, Kyoto University, Kyoto, Japan"
-version: "1.0.0"
-date-released: "2026-12-10"
-doi: "10.5281/zenodo.25033676"
-abstract: "Gradient factors (GF) tune the Bühlmann ZHL-16C model with two numbers. GF_low applies at an anchor that dive computers take from the first required stop, hence from the diver's own tissue state. We model the finite-rate staged planner of dive computers, prove its properties in Lean 4, run five open-source implementations on grids of air dives, and score a reference planner's schedules with two probabilistic DCS models fitted to U.S. Navy trials. A heavier dive moves the anchor deeper and loosens every shallower ceiling. In hwOS, OSTC4 and DecoTengu one more bottom minute shortened decompression in 21-60 of 7,882-8,400 pairs (up to 7.7 min), and lowering GF_low by five points shortened it in 6-22% of pairs; Subsurface showed almost none. A planner whose ceilings do not loosen for a heavier start is monotone under every admissible tissue dynamics; a rule letting a heavier start leave a stop where a lighter start is held cannot be shown monotone from the axioms. A GF schedule independent of the tissue state (a constant anchor or a single GF) gives monotone schedules and an ordered setting, given hold safety, proved at sea level for nitrox. In the better-fitting model (LE1), the reversed schedule carried more risk than its fixed-anchor counterpart in 27 of 32 pairs (median 0.07 percentage points); the other model disagreed. In the tested grid, five-point GF_low steps changed modelled risk by medians below 0.01 points; raising GF_high from 70 to 100, by 0.45. The reversals come from the state-dependent anchor, not from gradient factors as such. They break two ordering properties that users and testers assume: a heavier dive or a stricter setting should not shorten the schedule. Fixing the anchor in advance or using one GF restores both and makes schedules testable by their order; clinical consequences of particular settings remain model-dependent."
+version: "1.1.0"
+date-released: "2026-12-29"
+doi: "10.5281/zenodo.25033675"
+abstract: "Gradient factors (GF) tune the Bühlmann ZHL-16C decompression model with two numbers. GF-Low applies at an anchor that dive computers take from the first required stop, hence from the diver's own tissue state. This archive contains Lean 4 proofs about a model of staged-ascent planners, harnesses for five open-source implementations, and the outputs of their runs on grids of air dives. In hwOS, OSTC4 and DecoTengu one more minute of bottom time shortened decompression in 28-60 of 7,882-8,400 pairs (up to 7.7 min), and lowering GF-Low by five points shortened it in 6-22% of pairs. Lowering GF-High never did. With only the anchor of DecoTengu replaced by a constant, no reversal remained. A GF schedule fixed before the dive is proved to preserve the order of schedules at sea level on air and nitrox. Scores of a reference planner's schedules with two probabilistic models of decompression sickness are included."
 repository-code: "https://github.com/hirokifukui/gf-state-anchors"
 keywords:
   - decompression

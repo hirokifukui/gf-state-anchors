@@ -1,5 +1,8 @@
 # Data: which output backs which number
 
+This table is for the preprint in `paper/`. For the technical report see `dhm/README.md`,
+which also notes that the DecoTengu outputs listed here use the program's default model, ZHL-16B.
+
 Run each script from its own directory. Scripts that run firmware either take the binary as an argument or read it from
 `drivers/build/` (override with `GF_DRIVERS`); data are read from `data/` (override with `GF_DATA`). Each script writes its
 output next to it (redirect the printed summary to the `.out` of the same name); outputs are committed. Build the binaries with

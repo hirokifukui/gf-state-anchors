@@ -11,8 +11,8 @@ TARGETS=("$@")
 if [ ${#TARGETS[@]} -eq 0 ] || want hwos; then
   fetch up/hw https://github.com/mikeller/hwos_code 794b0dcdad4779a13b51d0c1d19f72e5320747e7
   mkdir -p build/hwos; cp up/hw/src/p2_deco.c build/hwos/p2_deco_host.c; patch -s build/hwos/p2_deco_host.c hwos/p2_deco_host.diff
-  gcc -O2 -DUNIX -w -Iup/hw/src -Ibuild/hwos hwos/hw_prof.c -o build/hwos/hw_prof -lm      # profiles (grid A/B, multilevel)
-  gcc -O2 -DUNIX -w -Iup/hw/src -Ibuild/hwos hwos/hw_tc.c   -o build/hwos/hw_tc   -lm      # time consistency
+  gcc -O2 -DUNIX -w -Wno-parentheses -Iup/hw/src -Ibuild/hwos hwos/hw_prof.c -o build/hwos/hw_prof -lm      # profiles (grid A/B, multilevel)
+  gcc -O2 -DUNIX -w -Wno-parentheses -Iup/hw/src -Ibuild/hwos hwos/hw_tc.c   -o build/hwos/hw_tc   -lm      # time consistency
   echo "hwOS: build/hwos/{hw_prof,hw_tc}"
 fi
 if [ ${#TARGETS[@]} -eq 0 ] || want ostc4; then
@@ -48,10 +48,11 @@ if [ ${#TARGETS[@]} -eq 0 ] || want subsurface; then
 fi
 if [ ${#TARGETS[@]} -eq 0 ] || want divedeco; then
   fetch up/dive-deco https://github.com/KG32/dive-deco 7f70ce0feba1b907c8baa18d7f3227c5e57050fe
-  cp divedeco/gridpairs.rs up/dive-deco/examples/
+  cp divedeco/gridpairs.rs divedeco/gridruns.rs up/dive-deco/examples/
   (cd up/dive-deco && cargo run --release --example gridpairs) | tee build/divedeco_gridA.out
+  for g in bt gl b; do (cd up/dive-deco && cargo run -q --release --example gridruns -- $g) > build/dd_$g.txt; done   # data/dhm/divedeco/
 fi
 if [ ${#TARGETS[@]} -eq 0 ] || want decotengu; then
-  mkdir -p build/decotengu; (cd build/decotengu && pip download -q decotengu==0.14.1 --no-binary :all: --no-deps && tar xzf decotengu-0.14.1.tar.gz)
+  mkdir -p build/decotengu; (cd build/decotengu && python3 -m pip download -q decotengu==0.14.1 --no-binary :all: --no-deps && tar xzf decotengu-0.14.1.tar.gz)
   echo "DecoTengu: build/decotengu/decotengu-0.14.1"
 fi

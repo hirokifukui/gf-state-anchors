@@ -2,16 +2,19 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25033675.svg)](https://doi.org/10.5281/zenodo.25033675)
 
-Companion archive for the paper by Hiroki Fukui (2026), *Longer Dives, Shorter Decompression: State-Dependent Anchors in
-Gradient-Factor Planning*.
+Companion archive for two texts by Hiroki Fukui (2026) on the anchor of the gradient-factor method: the preprint *Longer Dives,
+Shorter Decompression: State-Dependent Anchors in Gradient-Factor Planning* (`paper/`) and a shorter technical report based on it.
+Version 1.1.0 adds `data/dhm/` for the technical report; the proofs and earlier outputs are those of version 1.0.0.
 
 Gradient factors (GF) tune the Bühlmann ZHL-16C model with two numbers, and dive computers attach GF_low to an anchor taken
-from the first required stop, that is, from the diver's own tissue state. The paper proves in Lean 4 when a finite-rate
+from the first required stop, that is, from the diver's own tissue state. The preprint proves in Lean 4 when a finite-rate
 staged planner orders its schedules with exposure and with the GF setting, shows that a state-dependent anchor breaks this
 ordering, measures the reversals in five open-source implementations, and scores the reversed schedules with two
-probabilistic DCS models. This archive contains everything behind the paper's theorems, numbers, tables and figures.
+probabilistic DCS models. This archive contains everything behind the theorems, numbers, tables and figures of both texts. For the technical report, one of the five
+programs (DecoTengu) was also run with only its anchor replaced by a constant, which removes every reversal. `data/dhm/README.md` also corrects
+the description of the DecoTengu model in the preprint (ZHL-16B, not ZHL-16C).
 
-- **`paper/`** — the manuscript (`main.tex`, `main.pdf`) and its figures.
+- **`paper/`** — the preprint (`main.tex`, `main.pdf`) and its figures.
 - **`lean/`** — the Lean 4 development (`Marsh/`, collected by `Marsh.lean`). `Audit.lean` prints the axioms of the audited
   declarations; `audit_output.txt` is its output. Every audited declaration depends only on `propext`, `Classical.choice`
   and `Quot.sound`.
@@ -20,7 +23,8 @@ probabilistic DCS models. This archive contains everything behind the paper's th
   `drivers/README.md` gives a representative check and maps each firmware-based item of the paper to its binary, input,
   script and output.
 - **`data/`** — the reference planner, the probabilistic DCS models, the analysis scripts and their committed outputs.
-  `data/README.md` maps the numbers of the paper to the outputs that back them.
+  `data/README.md` maps the numbers of the preprint to the outputs that back them, `data/dhm/README.md` those of the
+  technical report.
 
 ## Requirements
 
@@ -36,6 +40,8 @@ probabilistic DCS models. This archive contains everything behind the paper's th
   in `drivers/README.md`.
 - Reference planner and risk: run the scripts in `data/` from their own directories (e.g. `cd data/risk && python3
   risk_all.py`); each writes its output next to it.
+- Constant anchor in DecoTengu: `cd drivers && bash build_all.sh decotengu && bash ../data/dhm/decotengu/run_all.sh`
+  (standard library only, about five minutes).
 - Lean: `cd lean && lake exe cache get && lake build && lake env lean Audit.lean`, and compare with `audit_output.txt`.
 
 ## Scope
@@ -52,17 +58,18 @@ coefficient correction used here is attributed to that work.
 
 ## Citation
 
-See `CITATION.cff`. Please cite the paper and this archive: https://doi.org/10.5281/zenodo.25033676 (Zenodo, version 1.0.0;
-all versions: https://doi.org/10.5281/zenodo.25033675).
+See `CITATION.cff`. Please cite this archive: https://doi.org/10.5281/zenodo.25033675 (Zenodo, all versions; version 1.0.0 is
+https://doi.org/10.5281/zenodo.25033676).
 
 ## Licence
 
 Licences apply per directory and file; `NOTICE` lists third-party material. They are not alternatives.
 
 - MIT (`LICENSE`): the author's original code — `lean/`, the scripts in `data/`, `drivers/build_all.sh`,
-  `drivers/divedeco/`, `data/meta/glgrid.rs`.
-- GPL-3.0-or-later (`drivers/hwos/LICENSE`, `drivers/ostc4/LICENSE`): the hwOS and OSTC4 harnesses and patches, which are
-  built together with those GPL-3.0-or-later programs.
+  `drivers/divedeco/`, `data/meta/glgrid.rs`; not `data/dhm/decotengu/dt_runs.py`.
+- GPL-3.0-or-later (`drivers/hwos/LICENSE`, `drivers/ostc4/LICENSE`, `data/dhm/decotengu/LICENSE`): the hwOS and OSTC4
+  harnesses and patches, which are built together with those GPL-3.0-or-later programs, and `dt_runs.py`, which adapts
+  one function of DecoTengu.
 - GPL-2.0-only (`drivers/subsurface/LICENSE`): the Subsurface drivers, shims and patch, which are linked with Subsurface's
   core.
 - CC BY 4.0 (`LICENSE-CC-BY-4.0`): the author's original text, figures, grid inputs (`drivers/gridA_*_in.txt`) and analysis

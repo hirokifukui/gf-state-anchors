@@ -1,0 +1,25 @@
+Plans that ended with an error: {'b own': 1, 'b same': 1, 'b 12': 1, 'b 21': 1, 'b 30': 1}
+Control 1. Replacement function with the anchor at the first stop: stop tables equal to the unmodified program
+  bt: 8505/8505
+  gl: 3645/3645
+  b: 6495/6495
+  eq: 765/765
+Control 2. Equal GF (50/50, 70/70, 85/85), constant anchor: stop tables equal to the unmodified program
+  12 m: 765/765
+  21 m: 765/765
+  30 m: 765/765
+First stops equal to the unmodified program, main grids: {'12': 12150, '21': 12150, '30': 12150} of 12150
+Reversals/pairs (largest, min)
+  anchor first stop: bottom time +1 28/8400 (5) | depth +3 0/7938 | GF-Low -5 200/3240 (6) | GF-High -10 0/2430
+  anchor 12 m: bottom time +1 0/8400 | depth +3 0/7938 | GF-Low -5 0/3240 | GF-High -10 0/2430
+  anchor 21 m: bottom time +1 0/8400 | depth +3 0/7938 | GF-Low -5 0/3240 | GF-High -10 0/2430
+  anchor 30 m: bottom time +1 0/8400 | depth +3 0/7938 | GF-Low -5 0/3240 | GF-High -10 0/2430
+Second grid, bottom time +1
+  anchor first stop: {'30/70': '6/1609 (5)', '55/70': '0/1610', '55/55': '0/1610', '70/70': '0/1610'}
+  anchor 12 m: {'30/70': '0/1609', '55/70': '0/1610', '55/55': '0/1610', '70/70': '0/1610'}
+  anchor 21 m: {'30/70': '0/1609', '55/70': '0/1610', '55/55': '0/1610', '70/70': '0/1610'}
+  anchor 30 m: {'30/70': '0/1609', '55/70': '0/1610', '55/55': '0/1610', '70/70': '0/1610'}
+Change of total stop time against the unmodified program, bottom-time grid, dives with at least 10 min of stops
+  12 m: n 7327 median +15.9% interquartile range +6.1 to +26.1%
+  21 m: n 7327 median +0.0% interquartile range -3.5 to +7.6%
+  30 m: n 7327 median -3.8% interquartile range -6.0 to +0.0%
