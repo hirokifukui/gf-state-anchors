@@ -4,7 +4,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = sys.argv[1] if len(sys.argv) > 1 else HERE
-plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
+plt.rcParams.update({"font.family": "Arial", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
 rows = [(i.split(), o.split()) for i, o in zip(open(os.path.join(HERE, "hw24_in.txt")), open(os.path.join(HERE, "hw24_profiles.txt")))]
 S = {g: {int(i[4]): (float(o[4]), float(o[2])) for i, o in rows if i[0] == g} for g in ("30", "55")}
 f, a = plt.subplots(figsize=(5.6, 3.7))

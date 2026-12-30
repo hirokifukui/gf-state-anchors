@@ -18,6 +18,9 @@ Input lines: `gl gh n d1 t1 [d2 t2 ...]` (m, min); output: `gl gh anchor status 
 
 ## Manifest: paper item -> binary -> input -> script -> output
 
+Items, tables and sections are those of the preprint in `paper/`, whose DecoTengu runs use ZHL-16B. For the technical report see
+`../data/dhm/README.md`.
+
 Script and output paths in the table are relative to `data/`. Run each Python script from its own directory (for example
 `count_gridA.py` from `data/meta/`, `ana2.py` from `data/ndl/`). Binaries are under `drivers/build/`; from a directory
 two levels below the repository root (`data/holes/`, `data/ndl/`, `data/meta2/`) their prefix is `../../drivers/build/`.

@@ -20,7 +20,7 @@ the description of the DecoTengu model in the preprint (ZHL-16B, not ZHL-16C).
   and `Quot.sound`.
 - **`drivers/`** — host harnesses for hwOS, OSTC4, Subsurface and dive-deco, with patches and pinned upstream commits;
   DecoTengu is downloaded here and imported directly by scripts in `data/`. `bash drivers/build_all.sh` fetches the upstream sources and builds everything into `drivers/build/`;
-  `drivers/README.md` gives a representative check and maps each firmware-based item of the paper to its binary, input,
+  `drivers/README.md` gives a representative check and maps each firmware-based item of the preprint to its binary, input,
   script and output.
 - **`data/`** — the reference planner, the probabilistic DCS models, the analysis scripts and their committed outputs.
   `data/README.md` maps the numbers of the preprint to the outputs that back them, `data/dhm/README.md` those of the
@@ -58,8 +58,8 @@ coefficient correction used here is attributed to that work.
 
 ## Citation
 
-See `CITATION.cff`. Please cite this archive: https://doi.org/10.5281/zenodo.25033675 (Zenodo, all versions; version 1.0.0 is
-https://doi.org/10.5281/zenodo.25033676).
+See `CITATION.cff`. Please cite this archive: https://doi.org/10.5281/zenodo.25033675 (Zenodo, all versions). Version 1.1.0 is
+https://doi.org/10.5281/zenodo.25745516 and version 1.0.0 is https://doi.org/10.5281/zenodo.25033676.
 
 ## Licence
 
